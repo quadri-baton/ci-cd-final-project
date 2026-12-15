@@ -36,7 +36,7 @@ spec:
     - name: args
       description: Arguments to pass to ESLint
       type: string
-      default: "src/ tests/ --ext *.js"
+      default: "--ext .js"
   steps:
     - name: lint
       image: node:20-alpine
@@ -44,7 +44,7 @@ spec:
       script: |
         #!/bin/sh
         set -e
-        npm ci
+        npm ci --cache .npm-cache --prefer-offline
         npm run lint -- $(params.args)
 ---
 apiVersion: tekton.dev/v1beta1
@@ -66,5 +66,5 @@ spec:
       script: |
         #!/bin/sh
         set -e
-        npm ci
+        npm ci --cache .npm-cache --prefer-offline
         npm test -- $(params.args)
