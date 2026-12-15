@@ -44,7 +44,10 @@ spec:
       script: |
         #!/bin/sh
         set -e
-        npm ci --cache .npm-cache --prefer-offline
+        workdir=$(mktemp -d)
+        cp -R . "$workdir/source"
+        cd "$workdir/source"
+        npm ci
         npm run lint -- $(params.args)
 ---
 apiVersion: tekton.dev/v1beta1
@@ -66,5 +69,8 @@ spec:
       script: |
         #!/bin/sh
         set -e
-        npm ci --cache .npm-cache --prefer-offline
+        workdir=$(mktemp -d)
+        cp -R . "$workdir/source"
+        cd "$workdir/source"
+        npm ci
         npm test -- $(params.args)
