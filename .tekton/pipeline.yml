@@ -1,0 +1,162 @@
+{
+  "apiVersion": "v1",
+  "kind": "PersistentVolumeClaim",
+  "metadata": {
+    "name": "oc-lab-pvc"
+  },
+  "spec": {
+    "accessModes": [
+      "ReadWriteOnce"
+    ],
+    "storageClassName": "skills-network-learner",
+    "resources": {
+      "requests": {
+        "storage": "1Gi"
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "tekton.dev/v1beta1",
+  "kind": "Pipeline",
+  "metadata": {
+    "name": "ci-cd-final-project"
+  },
+  "spec": {
+    "workspaces": [
+      {
+        "name": "output"
+      }
+    ],
+    "params": [
+      {
+        "name": "repo-url",
+        "type": "string",
+        "default": "https://github.com/quadri-baton/ci-cd-final-project.git"
+      },
+      {
+        "name": "app-name",
+        "type": "string",
+        "default": "counter-service"
+      },
+      {
+        "name": "build-image",
+        "type": "string",
+        "default": "image-registry.openshift-image-registry.svc:5000/sn-labs-u24007160266/counter-service:latest"
+      }
+    ],
+    "tasks": [
+      {
+        "name": "cleanup",
+        "taskRef": {
+          "name": "cleanup"
+        },
+        "workspaces": [
+          {
+            "name": "source",
+            "workspace": "output"
+          }
+        ]
+      },
+      {
+        "name": "git-clone",
+        "runAfter": [
+          "cleanup"
+        ],
+        "taskRef": {
+          "name": "git-clone",
+          "kind": "ClusterTask"
+        },
+        "params": [
+          {
+            "name": "url",
+            "value": "$(params.repo-url)"
+          },
+          {
+            "name": "revision",
+            "value": "main"
+          },
+          {
+            "name": "deleteExisting",
+            "value": "true"
+          }
+        ],
+        "workspaces": [
+          {
+            "name": "output",
+            "workspace": "output"
+          }
+        ]
+      },
+      {
+        "name": "eslint",
+        "runAfter": [
+          "git-clone"
+        ],
+        "taskRef": {
+          "name": "eslint"
+        },
+        "workspaces": [
+          {
+            "name": "source",
+            "workspace": "output"
+          }
+        ]
+      },
+      {
+        "name": "jest-test",
+        "runAfter": [
+          "eslint"
+        ],
+        "taskRef": {
+          "name": "jest-test"
+        },
+        "workspaces": [
+          {
+            "name": "source",
+            "workspace": "output"
+          }
+        ]
+      },
+      {
+        "name": "buildah",
+        "runAfter": [
+          "jest-test"
+        ],
+        "taskRef": {
+          "name": "buildah",
+          "kind": "ClusterTask"
+        },
+        "params": [
+          {
+            "name": "IMAGE",
+            "value": "$(params.build-image)"
+          }
+        ],
+        "workspaces": [
+          {
+            "name": "source",
+            "workspace": "output"
+          }
+        ]
+      },
+      {
+        "name": "deploy",
+        "runAfter": [
+          "buildah"
+        ],
+        "taskRef": {
+          "name": "openshift-client",
+          "kind": "ClusterTask"
+        },
+        "params": [
+          {
+            "name": "SCRIPT",
+            "value": "oc create deployment $(params.app-name) --image=$(params.build-image) --dry-run=client -o yaml | oc apply -f -"
+          }
+        ]
+      }
+    ]
+  }
+}
