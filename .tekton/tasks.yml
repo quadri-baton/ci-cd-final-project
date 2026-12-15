@@ -45,8 +45,8 @@ spec:
         #!/bin/sh
         set -e
         workdir=$(mktemp -d)
-        cp -R . "$workdir/source"
-        cd "$workdir/source"
+        cp -R src tests package.json package-lock.json .eslintrc.js "$workdir/"
+        cd "$workdir"
         npm ci
         npm run lint -- $(params.args)
 ---
@@ -70,7 +70,7 @@ spec:
         #!/bin/sh
         set -e
         workdir=$(mktemp -d)
-        cp -R . "$workdir/source"
-        cd "$workdir/source"
+        cp -R src tests package.json package-lock.json .eslintrc.js "$workdir/"
+        cd "$workdir"
         npm ci
         npm test -- $(params.args)
